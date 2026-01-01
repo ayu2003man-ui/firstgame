@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Collision + Shake (Mobile Controls)</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-image: url("https://plus.unsplash.com/premium_vector-1739295010157-aad8d03be03d?q=80&w=722&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D");
+      background-size: cover;      /* scales image to fill */
+      background-repeat: no-repeat; /* prevents tiling */
+      background-position: center;  /* centers image */
+
+      color: white;
+    }
+
+    #canvas {
+      background-color: rgb(141, 61, 61);
+      border: 2px solid black;
+      margin-top: 10px;
+    }
+
+    /* Mobile control buttons */
+    .controls {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 80px 80px 80px;
+      grid-template-rows: 80px 80px;
+      gap: 8px;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .btn {
+      background:#555;
+      border:2px solid #222;
+      border-radius:12px;
+      font-size:20px;
+      color:white;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      user-select:none;
+    }
+
+    .btn:active {
+      background:#777;
+    }
+
+    /* Place buttons in D-pad layout */
+    #up   { grid-column: 2 }
+    #left { grid-column: 1; grid-row: 2 }
+    #down { grid-column: 2; grid-row: 2 }
+    #right{ grid-column: 3; grid-row: 2 }
+  </style>
+</head>
+
+<body>
+
+<canvas id="canvas" width="500" height="500"></canvas>
+
+<div class="controls">
+  <div class="btn" id="up">▲</div>
+  <div class="btn" id="left">◀</div>
+  <div class="btn" id="down">▼</div>
+  <div class="btn" id="right">▶</div>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let x = 20, y = 20;
+const size = 40;
+const speed = 3;
+
+const keys = { w:false, a:false, s:false, d:false };
+
+const walls = [
+  {x: 200, y: 80,  w: 200, h: 40},
+  {x: 80,  y: 220, w: 40,  h: 200},
+  {x: 260, y: 320, w: 140, h: 40}
+];
+
+let shakeTime = 0;
+const shakeIntensity = 3;
+
+function shakeOffset() {
+  if (shakeTime <= 0) return {dx:0, dy:0};
+  shakeTime--;
+  return {
+    dx: Math.random()*shakeIntensity*2 - shakeIntensity,
+    dy: Math.random()*shakeIntensity*2 - shakeIntensity
+  };
+}
+
+function isColliding(nx, ny) {
+  return walls.some(w =>
+    nx < w.x + w.w &&
+    nx + size > w.x &&
+    ny < w.y + w.h &&
+    ny + size > w.y
+  );
+}
+
+function draw() {
+  const {dx, dy} = shakeOffset();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "black";
+  walls.forEach(w => ctx.fillRect(w.x + dx, w.y + dy, w.w, w.h));
+
+  ctx.fillStyle = "yellow";
+  ctx.fillRect(x + dx, y + dy, size, size);
+
+  ctx.strokeStyle = "red";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + dx, y + dy, size, size);
+}
+
+function update() {
+  let nx = x, ny = y;
+
+  if (keys.w) ny -= speed;
+  if (keys.s) ny += speed;
+  if (keys.a) nx -= speed;
+  if (keys.d) nx += speed;
+
+  nx = Math.max(0, Math.min(nx, canvas.width - size));
+  ny = Math.max(0, Math.min(ny, canvas.height - size));
+
+  if (isColliding(nx, ny)) {
+    shakeTime = 8;
+  } else {
+    x = nx;
+    y = ny;
+  }
+
+  draw();
+  requestAnimationFrame(update);
+}
+
+// Keyboard support (PC still works)
+document.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k in keys) keys[k] = true;
+});
+document.addEventListener("keyup", e => {
+  const k = e.key.toLowerCase();
+  if (k in keys) keys[k] = false;
+});
+
+//  MOBILE TOUCH BUTTONS 
+function bindHold(id, keyName) {
+  const el = document.getElementById(id);
+
+  const start = e => {
+    e.preventDefault();
+    keys[keyName] = true;
+  };
+
+  const end = e => {
+    e.preventDefault();
+    keys[keyName] = false;
+  };
+
+  el.addEventListener("pointerdown", start);
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointerleave", end);
+  el.addEventListener("pointercancel", end);
+}
+
+bindHold("up", "w");
+bindHold("down", "s");
+bindHold("left", "a");
+bindHold("right", "d");
+
+draw();
+update();
+</script>
+
+</body>
+</html>
